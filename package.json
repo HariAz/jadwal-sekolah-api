@@ -1,0 +1,27 @@
+{
+  "name": "jadwal-sekolah-api",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "keywords": [
+    "jadwal",
+    "sekolah",
+    "rest-api"
+  ],
+  "author": "",
+  "license": "ISC",
+  "description": "REST API Sistem Jadwal Pelajaran Sekolah",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "exceljs": "^4.4.0",
+    "express": "^5.2.1",
+    "multer": "^2.1.1",
+    "pg": "^8.21.0",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1"
+  }
+}

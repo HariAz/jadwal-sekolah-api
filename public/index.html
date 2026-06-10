@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Jadwal Pelajaran Sekolah</title>
+  <style>
+    /* ─── Reset & Base ─── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-light: #eff6ff;
+      --success: #16a34a;
+      --success-light: #f0fdf4;
+      --danger: #dc2626;
+      --danger-light: #fef2f2;
+      --warning: #d97706;
+      --warning-light: #fffbeb;
+      --info: #0891b2;
+      --info-light: #ecfeff;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-300: #d1d5db;
+      --gray-400: #9ca3af;
+      --gray-500: #6b7280;
+      --gray-600: #4b5563;
+      --gray-700: #374151;
+      --gray-800: #1f2937;
+      --gray-900: #111827;
+      --radius: 8px;
+      --shadow: 0 1px 3px rgba(0,0,0,.1), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-md: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+      --shadow-lg: 0 10px 15px rgba(0,0,0,.1), 0 4px 6px rgba(0,0,0,.05);
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--gray-100);
+      color: var(--gray-800);
+      min-height: 100vh;
+    }
+
+    /* ─── Sidebar ─── */
+    .layout { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 240px;
+      background: var(--gray-900);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 100;
+      overflow-y: auto;
+    }
+    .sidebar-brand {
+      padding: 20px 16px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .sidebar-brand h1 { font-size: 14px; font-weight: 700; line-height: 1.4; color: #fff; }
+    .sidebar-brand p { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
+    .sidebar-nav { padding: 12px 0; flex: 1; }
+    .nav-section-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--gray-500);
+      padding: 12px 16px 4px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 16px;
+      cursor: pointer;
+      transition: background .15s;
+      font-size: 13px;
+      color: var(--gray-300);
+      border-left: 3px solid transparent;
+    }
+    .nav-item:hover { background: rgba(255,255,255,.06); color: #fff; }
+    .nav-item.active { background: rgba(37,99,235,.25); color: #fff; border-left-color: var(--primary); }
+    .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+    .api-badge {
+      margin: 16px;
+      padding: 10px;
+      background: rgba(255,255,255,.05);
+      border-radius: var(--radius);
+      font-size: 11px;
+      color: var(--gray-400);
+    }
+    .api-badge span { color: #fbbf24; font-weight: 600; }
+
+    /* ─── Main ─── */
+    .main { margin-left: 240px; flex: 1; display: flex; flex-direction: column; }
+    .topbar {
+      background: #fff;
+      border-bottom: 1px solid var(--gray-200);
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: var(--shadow);
+    }
+    .topbar-title { font-size: 15px; font-weight: 600; color: var(--gray-800); }
+    .status-dot {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--gray-500);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gray-300); }
+    .dot.online { background: var(--success); box-shadow: 0 0 0 2px #bbf7d0; }
+    .content { padding: 24px; flex: 1; }
+
+    /* ─── Tab Pages ─── */
+    .tab-page { display: none; }
+    .tab-page.active { display: block; }
+
+    /* ─── Cards ─── */
+    .card {
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--gray-100);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-header h2 { font-size: 14px; font-weight: 600; color: var(--gray-800); }
+    .card-header p { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
+    .card-body { padding: 20px; }
+
+    /* ─── Grid ─── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    @media(max-width:900px){ .grid-2,.grid-3 { grid-template-columns:1fr; } }
+
+    /* ─── Form ─── */
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--gray-600);
+      margin-bottom: 5px;
+    }
+    .form-control {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--gray-300);
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--gray-800);
+      background: #fff;
+      transition: border-color .15s, box-shadow .15s;
+      outline: none;
+    }
+    .form-control:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37,99,235,.1);
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+    /* ─── Buttons ─── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all .15s;
+      text-decoration: none;
+    }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #15803d; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-warning:hover:not(:disabled) { background: #b45309; }
+    .btn-info { background: var(--info); color: #fff; }
+    .btn-info:hover:not(:disabled) { background: #0e7490; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--gray-300);
+      color: var(--gray-600);
+    }
+    .btn-outline:hover:not(:disabled) { background: var(--gray-50); border-color: var(--gray-400); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-full { width: 100%; justify-content: center; }
+
+    /* ─── Table ─── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead tr { background: var(--gray-50); }
+    thead th {
+      padding: 10px 12px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--gray-500);
+      border-bottom: 1px solid var(--gray-200);
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--gray-100);
+      color: var(--gray-700);
+      vertical-align: middle;
+    }
+    tbody tr:hover { background: var(--gray-50); }
+    tbody tr:last-child td { border-bottom: none; }
+    .td-actions { display: flex; gap: 6px; }
+
+    /* ─── Badges ─── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-primary { background: var(--primary-light); color: var(--primary); }
+    .badge-success { background: var(--success-light); color: var(--success); }
+    .badge-warning { background: var(--warning-light); color: var(--warning); }
+    .badge-info { background: var(--info-light); color: var(--info); }
+
+    /* ─── Alert / Toast ─── */
+    #toast-container {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      font-size: 13px;
+      max-width: 340px;
+      animation: slideIn .25s ease;
+      background: #fff;
+      border-left: 4px solid var(--gray-300);
+    }
+    .toast.success { border-left-color: var(--success); }
+    .toast.error   { border-left-color: var(--danger); }
+    .toast.info    { border-left-color: var(--info); }
+    .toast-icon { font-size: 16px; }
+    .toast-body strong { display: block; font-size: 13px; margin-bottom: 2px; }
+    .toast-body span { color: var(--gray-500); font-size: 12px; }
+    @keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    /* ─── Modal ─── */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.45);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.hidden { display: none; }
+    .modal {
+      background: #fff;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 560px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--gray-100);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h3 { font-size: 15px; font-weight: 600; }
+    .modal-close {
+      background: none; border: none;
+      font-size: 20px; color: var(--gray-400);
+      cursor: pointer; line-height: 1;
+    }
+    .modal-close:hover { color: var(--gray-700); }
+    .modal-body { padding: 20px; max-height: 70vh; overflow-y: auto; }
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--gray-100);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* ─── Empty State ─── */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--gray-400);
+    }
+    .empty-state .icon { font-size: 40px; margin-bottom: 10px; }
+    .empty-state p { font-size: 13px; }
+
+    /* ─── Loading ─── */
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-overlay {
+      text-align: center; padding: 32px;
+      color: var(--gray-400); font-size: 13px;
+    }
+
+    /* ─── Info Box ─── */
+    .info-box {
+      padding: 12px 16px;
+      border-radius: 6px;
+      font-size: 12px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      margin-bottom: 16px;
+    }
+    .info-box.blue { background: var(--primary-light); color: var(--primary); }
+    .info-box.green { background: var(--success-light); color: var(--success); }
+    .info-box.yellow { background: var(--warning-light); color: var(--warning); }
+
+    /* ─── Stats ─── */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+    @media(max-width:700px){ .stats-grid { grid-template-columns: 1fr 1fr; } }
+    .stat-card {
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+    .stat-card .label { font-size: 11px; color: var(--gray-500); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+    .stat-card .value { font-size: 26px; font-weight: 700; color: var(--gray-900); margin: 4px 0; }
+    .stat-card .sub { font-size: 12px; color: var(--gray-400); }
+
+    /* ─── Jadwal Card (Siswa) ─── */
+    .schedule-list { display: flex; flex-direction: column; gap: 10px; }
+    .schedule-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius);
+      background: #fff;
+    }
+    .jam-badge {
+      min-width: 40px;
+      height: 40px;
+      background: var(--primary-light);
+      color: var(--primary);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .schedule-info { flex: 1; }
+    .schedule-info .subj { font-size: 14px; font-weight: 600; color: var(--gray-800); }
+    .schedule-info .teacher { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
+    .schedule-time { font-size: 12px; color: var(--gray-500); text-align: right; white-space: nowrap; }
+
+    /* ─── Upload zone ─── */
+    .upload-zone {
+      border: 2px dashed var(--gray-300);
+      border-radius: var(--radius);
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .upload-zone .icon { font-size: 36px; margin-bottom: 10px; }
+    .upload-zone p { font-size: 13px; color: var(--gray-500); }
+    .upload-zone strong { color: var(--primary); }
+
+    /* ─── Rekap Table Yayasan ─── */
+    .rekap-teacher-card {
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .rekap-teacher-header {
+      background: var(--gray-50);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .rekap-teacher-header .name { font-size: 14px; font-weight: 600; color: var(--gray-800); }
+    .rekap-teacher-header .nik { font-size: 11px; color: var(--gray-500); }
+    .rekap-teacher-body { padding: 12px 16px; }
+    .rekap-detail-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 0;
+      font-size: 13px;
+      border-bottom: 1px solid var(--gray-100);
+    }
+    .rekap-detail-row:last-child { border-bottom: none; }
+
+    /* Divider */
+    .section-divider { height: 1px; background: var(--gray-200); margin: 20px 0; }
+
+    /* response box */
+    .response-box {
+      background: var(--gray-900);
+      color: #a3e635;
+      padding: 14px 16px;
+      border-radius: 6px;
+      font-family: 'Consolas', monospace;
+      font-size: 12px;
+      line-height: 1.7;
+      max-height: 300px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+<div id="toast-container"></div>
+
+<!-- ─── MODAL FORM JADWAL ─── -->
+<div class="modal-backdrop hidden" id="modal-jadwal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title">Tambah Jadwal</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-id" />
+      <div class="form-row">
+        <div class="form-group">
+          <label>Kode Kelas</label>
+          <input class="form-control" id="f-class_code" placeholder="XA01" />
+        </div>
+        <div class="form-group">
+          <label>Nama Kelas</label>
+          <input class="form-control" id="f-class_name" placeholder="X-A" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Kode Mata Pelajaran</label>
+        <input class="form-control" id="f-subject_code" placeholder="CHEM" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>NIK Guru</label>
+          <input class="form-control" id="f-teacher_nik" placeholder="20222029" />
+        </div>
+        <div class="form-group">
+          <label>Nama Guru</label>
+          <input class="form-control" id="f-teacher_name" placeholder="Nama Lengkap, S.Pd." />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Tanggal</label>
+          <input class="form-control" type="date" id="f-date" />
+        </div>
+        <div class="form-group">
+          <label>Jam Ke</label>
+          <input class="form-control" type="number" id="f-jam_ke" min="1" max="12" placeholder="1" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Waktu Mulai</label>
+          <input class="form-control" type="time" id="f-time_start" />
+        </div>
+        <div class="form-group">
+          <label>Waktu Selesai</label>
+          <input class="form-control" type="time" id="f-time_end" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="submitJadwal()" id="btn-submit-jadwal">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MODAL CONFIRM DELETE ─── -->
+<div class="modal-backdrop hidden" id="modal-delete">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header">
+      <h3>Konfirmasi Hapus</h3>
+      <button class="modal-close" onclick="closeDeleteModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:14px;color:var(--gray-600)">Apakah Anda yakin ingin menghapus jadwal ini? Tindakan ini tidak dapat dibatalkan.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeDeleteModal()">Batal</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">Hapus</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── LAYOUT ─── -->
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <h1>📚 Jadwal Pelajaran</h1>
+      <p>Sistem Informasi Sekolah</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Admin</div>
+      <div class="nav-item active" onclick="showPage('page-crud')" id="nav-crud">
+        <span class="icon">🗓️</span> Kelola Jadwal
+      </div>
+      <div class="nav-item" onclick="showPage('page-upload')" id="nav-upload">
+        <span class="icon">📤</span> Upload & Export
+      </div>
+      <div class="nav-section-label">Pengguna</div>
+      <div class="nav-item" onclick="showPage('page-siswa')" id="nav-siswa">
+        <span class="icon">🎒</span> Portal Siswa
+      </div>
+      <div class="nav-item" onclick="showPage('page-guru')" id="nav-guru">
+        <span class="icon">👨‍🏫</span> Portal Guru
+      </div>
+      <div class="nav-item" onclick="showPage('page-yayasan')" id="nav-yayasan">
+        <span class="icon">🏫</span> Portal Yayasan
+      </div>
+    </nav>
+    <div class="api-badge">
+      <div>🔑 API Key</div>
+      <span>SECRET123</span>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">Kelola Jadwal Pelajaran</div>
+      <div class="status-dot">
+        <div class="dot" id="status-dot"></div>
+        <span id="status-text">Mengecek server...</span>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ══════════════════════════════════════
+           PAGE: CRUD JADWAL
+      ══════════════════════════════════════ -->
+      <div class="tab-page active" id="page-crud">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Daftar Jadwal Pelajaran</h2>
+              <p>Kelola semua data jadwal — tambah, edit, dan hapus</p>
+            </div>
+            <button class="btn btn-primary" onclick="openAddModal()">
+              + Tambah Jadwal
+            </button>
+          </div>
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap">
+              <table id="table-jadwal">
+                <thead>
+                  <tr>
+                    <th>Kelas</th>
+                    <th>Mata Pelajaran</th>
+                    <th>Guru</th>
+                    <th>Tanggal</th>
+                    <th>Jam Ke</th>
+                    <th>Waktu</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-jadwal">
+                  <tr><td colspan="7"><div class="loading-overlay">Memuat data...</div></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════
+           PAGE: UPLOAD & EXPORT
+      ══════════════════════════════════════ -->
+      <div class="tab-page" id="page-upload">
+        <div class="grid-2">
+          <!-- Upload -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>📤 Upload Jadwal dari Excel</h2>
+                <p>Import data jadwal dari file .xlsx</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="info-box blue">
+                ℹ️ Kolom Excel: class_code | class_name | subject_code | teacher_nik | teacher_name | date | jam_ke | time_start | time_end
+              </div>
+              <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+                <div class="icon">📁</div>
+                <p><strong>Klik untuk pilih file</strong> atau drag & drop di sini</p>
+                <p style="margin-top:6px;font-size:12px">Format: .xlsx · Maks. 5MB</p>
+              </div>
+              <input type="file" id="file-input" accept=".xlsx" style="display:none" onchange="handleFileSelect(this)" />
+              <div id="file-selected" style="display:none;margin-top:12px;" class="info-box green">
+                📄 <span id="file-name-display"></span>
+              </div>
+              <button class="btn btn-success btn-full" style="margin-top:14px" id="btn-upload" onclick="uploadExcel()" disabled>
+                Upload File
+              </button>
+              <div id="upload-result" style="margin-top:14px;display:none">
+                <div class="response-box" id="upload-response"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Export -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>📥 Export Rekap JP ke Excel</h2>
+                <p>Unduh rekap jam pelajaran per pengajar</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="info-box yellow">
+                📊 Output: Rekap JP per guru dikelompokkan per pekan dalam periode
+              </div>
+              <div class="form-group">
+                <label>Tanggal Mulai</label>
+                <input class="form-control" type="date" id="exp-start" />
+              </div>
+              <div class="form-group">
+                <label>Tanggal Selesai</label>
+                <input class="form-control" type="date" id="exp-end" />
+              </div>
+              <button class="btn btn-warning btn-full" onclick="exportExcel()" id="btn-export">
+                🔽 Generate & Download Excel
+              </button>
+              <div id="export-result" style="margin-top:14px;display:none">
+                <div class="response-box" id="export-response"></div>
+                <a id="export-link" href="#" class="btn btn-success btn-full" style="margin-top:10px;display:none" target="_blank">
+                  📥 Download File Excel
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════
+           PAGE: PORTAL SISWA
+      ══════════════════════════════════════ -->
+      <div class="tab-page" id="page-siswa">
+        <div class="card" style="max-width:640px">
+          <div class="card-header">
+            <div>
+              <h2>🎒 Jadwal Harian Siswa</h2>
+              <p>Cari jadwal pelajaran berdasarkan kelas dan tanggal</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Kode Kelas</label>
+                <input class="form-control" id="s-class_code" placeholder="XA01" />
+              </div>
+              <div class="form-group">
+                <label>Tanggal</label>
+                <input class="form-control" type="date" id="s-date" />
+              </div>
+            </div>
+            <button class="btn btn-primary btn-full" onclick="getStudentSchedule()">🔍 Cari Jadwal</button>
+          </div>
+        </div>
+
+        <div id="siswa-result" style="display:none;max-width:640px">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 id="siswa-class-title"></h2>
+                <p id="siswa-date-title"></p>
+              </div>
+              <span class="badge badge-primary" id="siswa-total-badge"></span>
+            </div>
+            <div class="card-body" style="padding:12px">
+              <div class="schedule-list" id="siswa-jadwal-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════
+           PAGE: PORTAL GURU
+      ══════════════════════════════════════ -->
+      <div class="tab-page" id="page-guru">
+        <div class="card" style="max-width:700px">
+          <div class="card-header">
+            <div>
+              <h2>👨‍🏫 Jadwal Mengajar Guru</h2>
+              <p>Lihat jadwal dan total jam pelajaran dalam periode tertentu</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="form-group">
+              <label>NIK Guru</label>
+              <input class="form-control" id="g-nik" placeholder="20222029" />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Tanggal Mulai</label>
+                <input class="form-control" type="date" id="g-start" />
+              </div>
+              <div class="form-group">
+                <label>Tanggal Selesai</label>
+                <input class="form-control" type="date" id="g-end" />
+              </div>
+            </div>
+            <button class="btn btn-primary btn-full" onclick="getTeacherSchedule()">🔍 Cari Jadwal Guru</button>
+          </div>
+        </div>
+
+        <div id="guru-result" style="display:none;max-width:700px">
+          <div class="stats-grid" style="grid-template-columns:1fr 1fr 1fr">
+            <div class="stat-card">
+              <div class="label">Nama Guru</div>
+              <div class="value" id="g-res-name" style="font-size:16px;margin-top:6px"></div>
+              <div class="sub" id="g-res-nik"></div>
+            </div>
+            <div class="stat-card">
+              <div class="label">Total JP</div>
+              <div class="value" id="g-res-jp" style="color:var(--primary)">0</div>
+              <div class="sub">Jam Pelajaran</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">Periode</div>
+              <div class="value" id="g-res-start" style="font-size:13px;margin-top:6px"></div>
+              <div class="sub" id="g-res-end"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h2>Rincian Jadwal Mengajar</h2></div>
+            <div class="card-body" style="padding:0">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Kelas</th>
+                      <th>Mata Pelajaran</th>
+                      <th>Jam Ke</th>
+                      <th>Waktu</th>
+                    </tr>
+                  </thead>
+                  <tbody id="guru-jadwal-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════
+           PAGE: PORTAL YAYASAN
+      ══════════════════════════════════════ -->
+      <div class="tab-page" id="page-yayasan">
+        <div class="card" style="max-width:600px">
+          <div class="card-header">
+            <div>
+              <h2>🏫 Rekapitulasi JP Pengajar</h2>
+              <p>Pantau aktivitas mengajar seluruh guru dalam periode tertentu</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Tanggal Mulai</label>
+                <input class="form-control" type="date" id="y-start" />
+              </div>
+              <div class="form-group">
+                <label>Tanggal Selesai</label>
+                <input class="form-control" type="date" id="y-end" />
+              </div>
+            </div>
+            <button class="btn btn-primary btn-full" onclick="getRekapJP()">📊 Tampilkan Rekap</button>
+          </div>
+        </div>
+
+        <div id="yayasan-result" style="display:none">
+          <div class="stats-grid" style="max-width:600px">
+            <div class="stat-card">
+              <div class="label">Total Pengajar</div>
+              <div class="value" id="y-res-total" style="color:var(--primary)">0</div>
+              <div class="sub">Pengajar aktif</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">Total JP</div>
+              <div class="value" id="y-res-jp" style="color:var(--success)">0</div>
+              <div class="sub">Jam pelajaran</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">Periode</div>
+              <div class="value" style="font-size:12px;margin-top:6px" id="y-res-periode">-</div>
+              <div class="sub">Rentang tanggal</div>
+            </div>
+          </div>
+          <div id="yayasan-rekap-list"></div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+  // ─── CONFIG ─────────────────────────────────────────────
+  const API_BASE = 'http://localhost:3000/api';
+  const API_KEY  = 'SECRET123';
+
+  const HEADERS = {
+    'Content-Type': 'application/json',
+    'x-api-key': API_KEY,
+  };
+
+  // ─── NAV ────────────────────────────────────────────────
+  const PAGE_TITLES = {
+    'page-crud':     'Kelola Jadwal Pelajaran',
+    'page-upload':   'Upload & Export Excel',
+    'page-siswa':    'Portal Siswa',
+    'page-guru':     'Portal Guru',
+    'page-yayasan':  'Portal Yayasan',
+  };
+  const NAV_IDS = {
+    'page-crud': 'nav-crud', 'page-upload': 'nav-upload',
+    'page-siswa': 'nav-siswa', 'page-guru': 'nav-guru',
+    'page-yayasan': 'nav-yayasan',
+  };
+
+  function showPage(id) {
+    document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.getElementById(NAV_IDS[id]).classList.add('active');
+    document.getElementById('topbar-title').textContent = PAGE_TITLES[id];
+    if (id === 'page-crud') loadJadwal();
+  }
+
+  // ─── TOAST ──────────────────────────────────────────────
+  function toast(type, title, msg) {
+    const icons = { success:'✅', error:'❌', info:'ℹ️' };
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.innerHTML = `<div class="toast-icon">${icons[type]||'📢'}</div>
+      <div class="toast-body"><strong>${title}</strong><span>${msg||''}</span></div>`;
+    document.getElementById('toast-container').appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+  }
+
+  // ─── API FETCH ───────────────────────────────────────────
+  async function apiFetch(path, options = {}) {
+    const res = await fetch(API_BASE + path, {
+      ...options,
+      headers: { ...HEADERS, ...(options.headers || {}) },
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  // ─── SERVER STATUS ───────────────────────────────────────
+  async function checkServer() {
+    try {
+      const res = await fetch('http://localhost:3000/health');
+      const dot = document.getElementById('status-dot');
+      const txt = document.getElementById('status-text');
+      if (res.ok) {
+        dot.className = 'dot online';
+        txt.textContent = 'Server aktif';
+      } else {
+        dot.className = 'dot';
+        txt.textContent = 'Server error';
+      }
+    } catch {
+      document.getElementById('status-dot').className = 'dot';
+      document.getElementById('status-text').textContent = 'Server offline';
+    }
+  }
+
+  // ─── FORMAT HELPERS ──────────────────────────────────────
+  function fmtDate(d) {
+    if (!d) return '-';
+    const dt = new Date(d);
+    return dt.toLocaleDateString('id-ID', { weekday:'short', day:'2-digit', month:'short', year:'numeric' });
+  }
+  function fmtTime(t) {
+    if (!t) return '-';
+    return String(t).substring(0, 5);
+  }
+
+  // ─── CRUD: LOAD JADWAL ───────────────────────────────────
+  async function loadJadwal() {
+    const tbody = document.getElementById('tbody-jadwal');
+    tbody.innerHTML = '<tr><td colspan="7"><div class="loading-overlay"><div class="spinner" style="border-color:rgba(0,0,0,.15);border-top-color:var(--primary);width:20px;height:20px;"></div><br>Memuat...</div></td></tr>';
+    const { ok, data } = await apiFetch('/schedules');
+    if (!ok) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="icon">⚠️</div><p>Gagal memuat data: ${data.error || 'Unknown error'}</p></div></td></tr>`;
+      return;
+    }
+    if (!data.length) {
+      tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="icon">📭</div><p>Belum ada jadwal. Klik "Tambah Jadwal" untuk mulai.</p></div></td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.map(r => `
+      <tr>
+        <td><span class="badge badge-primary">${r.class_name}</span> <small class="sub">${r.class_code}</small></td>
+        <td><span class="badge badge-info">${r.subject_code}</span></td>
+        <td>${r.teacher_name}</td>
+        <td>${fmtDate(r.date)}</td>
+        <td style="text-align:center"><span class="badge badge-warning">Jam ${r.jam_ke}</span></td>
+        <td>${fmtTime(r.time_start)} – ${fmtTime(r.time_end)}</td>
+        <td>
+          <div class="td-actions">
+            <button class="btn btn-warning btn-sm" onclick='openEditModal(${JSON.stringify(r)})'>✏️ Edit</button>
+            <button class="btn btn-danger btn-sm" onclick='openDeleteModal("${r.id}")'>🗑️</button>
+          </div>
+        </td>
+      </tr>`).join('');
+  }
+
+  // ─── MODAL: TAMBAH / EDIT ────────────────────────────────
+  function openAddModal() {
+    document.getElementById('modal-title').textContent = 'Tambah Jadwal';
+    document.getElementById('edit-id').value = '';
+    ['class_code','class_name','subject_code','teacher_nik','teacher_name','date','jam_ke','time_start','time_end']
+      .forEach(f => document.getElementById('f-'+f).value = '');
+    document.getElementById('modal-jadwal').classList.remove('hidden');
+  }
+
+  function openEditModal(r) {
+    document.getElementById('modal-title').textContent = 'Edit Jadwal';
+    document.getElementById('edit-id').value = r.id;
+    document.getElementById('f-class_code').value  = r.class_code;
+    document.getElementById('f-class_name').value  = r.class_name;
+    document.getElementById('f-subject_code').value = r.subject_code;
+    document.getElementById('f-teacher_nik').value  = r.teacher_nik;
+    document.getElementById('f-teacher_name').value = r.teacher_name;
+    document.getElementById('f-date').value      = r.date ? String(r.date).substring(0,10) : '';
+    document.getElementById('f-jam_ke').value    = r.jam_ke;
+    document.getElementById('f-time_start').value = r.time_start ? String(r.time_start).substring(0,5) : '';
+    document.getElementById('f-time_end').value   = r.time_end ? String(r.time_end).substring(0,5) : '';
+    document.getElementById('modal-jadwal').classList.remove('hidden');
+  }
+
+  function closeModal() {
+    document.getElementById('modal-jadwal').classList.add('hidden');
+  }
+
+  async function submitJadwal() {
+    const id = document.getElementById('edit-id').value;
+    const payload = {
+      class_code:   document.getElementById('f-class_code').value.trim(),
+      class_name:   document.getElementById('f-class_name').value.trim(),
+      subject_code: document.getElementById('f-subject_code').value.trim(),
+      teacher_nik:  document.getElementById('f-teacher_nik').value.trim(),
+      teacher_name: document.getElementById('f-teacher_name').value.trim(),
+      date:         document.getElementById('f-date').value,
+      jam_ke:       parseInt(document.getElementById('f-jam_ke').value),
+      time_start:   document.getElementById('f-time_start').value + ':00',
+      time_end:     document.getElementById('f-time_end').value + ':00',
+    };
+
+    const required = Object.entries(payload).filter(([,v]) => !v && v !== 0);
+    if (required.length) { toast('error', 'Validasi', 'Semua field wajib diisi'); return; }
+
+    const btn = document.getElementById('btn-submit-jadwal');
+    btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Menyimpan...';
+
+    const { ok, data } = id
+      ? await apiFetch(`/schedules/${id}`, { method:'PUT', body: JSON.stringify(payload) })
+      : await apiFetch('/schedules', { method:'POST', body: JSON.stringify(payload) });
+
+    btn.disabled = false; btn.textContent = 'Simpan';
+
+    if (ok) {
+      toast('success', id ? 'Jadwal diperbarui' : 'Jadwal ditambahkan', `${payload.subject_code} – ${payload.class_name}`);
+      closeModal();
+      loadJadwal();
+    } else {
+      toast('error', 'Gagal simpan', data.error || 'Terjadi kesalahan');
+    }
+  }
+
+  // ─── DELETE ──────────────────────────────────────────────
+  let _deleteId = null;
+  function openDeleteModal(id) {
+    _deleteId = id;
+    document.getElementById('modal-delete').classList.remove('hidden');
+  }
+  function closeDeleteModal() {
+    _deleteId = null;
+    document.getElementById('modal-delete').classList.add('hidden');
+  }
+  async function confirmDelete() {
+    if (!_deleteId) return;
+    const { ok, data } = await apiFetch(`/schedules/${_deleteId}`, { method:'DELETE' });
+    closeDeleteModal();
+    if (ok) { toast('success', 'Jadwal dihapus', ''); loadJadwal(); }
+    else toast('error', 'Gagal hapus', data.error || '');
+  }
+
+  // ─── UPLOAD ──────────────────────────────────────────────
+  let _uploadFile = null;
+
+  const zone = document.getElementById('upload-zone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) setUploadFile(file);
+  });
+
+  function handleFileSelect(input) {
+    if (input.files[0]) setUploadFile(input.files[0]);
+  }
+
+  function setUploadFile(file) {
+    _uploadFile = file;
+    document.getElementById('file-name-display').textContent = file.name + ' (' + (file.size/1024).toFixed(1) + ' KB)';
+    document.getElementById('file-selected').style.display = 'flex';
+    document.getElementById('btn-upload').disabled = false;
+  }
+
+  async function uploadExcel() {
+    if (!_uploadFile) return;
+    const btn = document.getElementById('btn-upload');
+    btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Mengupload...';
+
+    const fd = new FormData();
+    fd.append('file', _uploadFile);
+
+    const res = await fetch(API_BASE + '/schedules/upload', {
+      method: 'POST',
+      headers: { 'x-api-key': API_KEY },
+      body: fd,
+    });
+    const data = await res.json().catch(() => ({}));
+
+    btn.disabled = false; btn.textContent = 'Upload File';
+    document.getElementById('upload-result').style.display = 'block';
+    document.getElementById('upload-response').textContent = JSON.stringify(data, null, 2);
+
+    if (res.ok) toast('success', 'Upload berhasil', `${data.inserted} baris ditambahkan`);
+    else toast('error', 'Upload gagal', data.error || '');
+  }
+
+  // ─── EXPORT ──────────────────────────────────────────────
+  async function exportExcel() {
+    const start = document.getElementById('exp-start').value;
+    const end   = document.getElementById('exp-end').value;
+    if (!start || !end) { toast('error', 'Validasi', 'Tanggal mulai dan selesai wajib diisi'); return; }
+
+    const btn = document.getElementById('btn-export');
+    btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Membuat laporan...';
+
+    const { ok, data } = await apiFetch(`/schedules/export?start_date=${start}&end_date=${end}`);
+
+    btn.disabled = false; btn.textContent = '🔽 Generate & Download Excel';
+    document.getElementById('export-result').style.display = 'block';
+    document.getElementById('export-response').textContent = JSON.stringify(data, null, 2);
+
+    if (ok && data.download_url) {
+      const link = document.getElementById('export-link');
+      link.href = data.download_url;
+      link.style.display = 'flex';
+      toast('success', 'Laporan siap', 'Klik tombol Download untuk mengunduh');
+    } else {
+      toast('error', 'Gagal export', data.error || '');
+    }
+  }
+
+  // ─── SISWA ───────────────────────────────────────────────
+  async function getStudentSchedule() {
+    const cc   = document.getElementById('s-class_code').value.trim();
+    const date = document.getElementById('s-date').value;
+    if (!cc || !date) { toast('error', 'Validasi', 'Kode kelas dan tanggal wajib diisi'); return; }
+
+    const { ok, data } = await apiFetch(`/schedules/student?class_code=${cc}&date=${date}`);
+    const el = document.getElementById('siswa-result');
+
+    if (!ok) { toast('error', 'Tidak ditemukan', data.error || ''); el.style.display='none'; return; }
+
+    el.style.display = 'block';
+    document.getElementById('siswa-class-title').textContent = `Kelas ${data.class_name}`;
+    document.getElementById('siswa-date-title').textContent  = fmtDate(data.date);
+    document.getElementById('siswa-total-badge').textContent = `${data.jadwal.length} Jam Pelajaran`;
+
+    document.getElementById('siswa-jadwal-list').innerHTML = data.jadwal.map(j => `
+      <div class="schedule-item">
+        <div class="jam-badge">${j.jam_ke}</div>
+        <div class="schedule-info">
+          <div class="subj">${j.subject_code}</div>
+          <div class="teacher">👤 ${j.teacher_name}</div>
+        </div>
+        <div class="schedule-time">${fmtTime(j.time_start)}<br>↓<br>${fmtTime(j.time_end)}</div>
+      </div>`).join('');
+  }
+
+  // ─── GURU ────────────────────────────────────────────────
+  async function getTeacherSchedule() {
+    const nik   = document.getElementById('g-nik').value.trim();
+    const start = document.getElementById('g-start').value;
+    const end   = document.getElementById('g-end').value;
+    if (!nik || !start || !end) { toast('error', 'Validasi', 'NIK, tanggal mulai, dan tanggal selesai wajib diisi'); return; }
+
+    const { ok, data } = await apiFetch(`/schedules/teacher?teacher_nik=${nik}&start_date=${start}&end_date=${end}`);
+    const el = document.getElementById('guru-result');
+
+    if (!ok) { toast('error', 'Tidak ditemukan', data.error || ''); el.style.display='none'; return; }
+
+    el.style.display = 'block';
+    document.getElementById('g-res-name').textContent  = data.teacher_name;
+    document.getElementById('g-res-nik').textContent   = `NIK: ${nik}`;
+    document.getElementById('g-res-jp').textContent    = data.total_jp;
+    document.getElementById('g-res-start').textContent = fmtDate(data.periode.start_date);
+    document.getElementById('g-res-end').textContent   = 's/d ' + fmtDate(data.periode.end_date);
+
+    document.getElementById('guru-jadwal-tbody').innerHTML = data.jadwal.map(j => `
+      <tr>
+        <td>${fmtDate(j.date)}</td>
+        <td><span class="badge badge-primary">${j.class_name}</span></td>
+        <td><span class="badge badge-info">${j.subject_code}</span></td>
+        <td style="text-align:center"><span class="badge badge-warning">Jam ${j.jam_ke}</span></td>
+        <td>${fmtTime(j.time_start)} – ${fmtTime(j.time_end)}</td>
+      </tr>`).join('');
+  }
+
+  // ─── YAYASAN ─────────────────────────────────────────────
+  async function getRekapJP() {
+    const start = document.getElementById('y-start').value;
+    const end   = document.getElementById('y-end').value;
+    if (!start || !end) { toast('error', 'Validasi', 'Tanggal mulai dan selesai wajib diisi'); return; }
+
+    const { ok, data } = await apiFetch(`/schedules/report/rekap-jp?start_date=${start}&end_date=${end}`);
+    const el = document.getElementById('yayasan-result');
+
+    if (!ok) { toast('error', 'Gagal', data.error || ''); el.style.display='none'; return; }
+
+    el.style.display = 'block';
+    document.getElementById('y-res-total').textContent   = data.total_pengajar;
+    document.getElementById('y-res-jp').textContent      = data.rekap.reduce((a,r) => a + r.total_jp, 0);
+    document.getElementById('y-res-periode').textContent = `${data.periode.start_date} s/d ${data.periode.end_date}`;
+
+    document.getElementById('yayasan-rekap-list').innerHTML = data.rekap.map((r, i) => `
+      <div class="rekap-teacher-card">
+        <div class="rekap-teacher-header">
+          <div>
+            <div class="name">${i+1}. ${r.teacher_name}</div>
+            <div class="nik">NIK: ${r.teacher_nik} · ${r.total_kelas} kelas</div>
+          </div>
+          <span class="badge badge-success" style="font-size:13px;padding:5px 12px">${r.total_jp} JP</span>
+        </div>
+        <div class="rekap-teacher-body">
+          ${r.detail.map(d => `
+            <div class="rekap-detail-row">
+              <span>📚 Kelas ${d.class_name}</span>
+              <span class="badge badge-primary">${d.jumlah_jp} JP</span>
+            </div>`).join('')}
+        </div>
+      </div>`).join('');
+  }
+
+  // ─── INIT ────────────────────────────────────────────────
+  checkServer();
+  setInterval(checkServer, 15000);
+  loadJadwal();
+
+  // Default isi tanggal hari ini
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('s-date').value = today;
+  document.getElementById('g-start').value = today;
+  document.getElementById('g-end').value = today;
+  document.getElementById('exp-start').value = today.substring(0,7) + '-01';
+  document.getElementById('exp-end').value = today;
+  document.getElementById('y-start').value = today.substring(0,7) + '-01';
+  document.getElementById('y-end').value = today;
+
+  // Close modal on backdrop click
+  document.getElementById('modal-jadwal').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+  document.getElementById('modal-delete').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeDeleteModal();
+  });
+</script>
+</body>
+</html>
