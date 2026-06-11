@@ -22,7 +22,7 @@ REST API untuk Sistem Jadwal Pelajaran Sekolah.
     },
     servers: [
       {
-        url: process.env.BASE_URL || 'http://localhost:3000',
+        url: process.env.BASE_URL || 'https://jadwal-sekolah-api-production.up.railway.app',
         description: 'Server aktif',
       },
     ],
