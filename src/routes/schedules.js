@@ -2,10 +2,14 @@ const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const path = require('path');
+const fs = require('fs');
 const controller = require('../controllers/scheduleController');
 
+const uploadDir = path.join(__dirname, '../../uploads');
+if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, path.join(__dirname, '../../uploads')),
+  destination: (req, file, cb) => cb(null, uploadDir),
   filename: (req, file, cb) => cb(null, `upload_${Date.now()}.xlsx`),
 });
 
@@ -14,7 +18,7 @@ const upload = multer({
   fileFilter: (req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
     if (ext !== '.xlsx') {
-      return cb(new Error('Hanya file .xlsx yang diizinkan'));
+      return cb(Object.assign(new Error('Hanya file .xlsx yang diizinkan'), { status: 400 }));
     }
     cb(null, true);
   },
@@ -172,7 +176,14 @@ router.get('/report/rekap-jp', controller.getRekapJP);
  *       200:
  *         description: Upload berhasil
  */
-router.post('/upload', upload.single('file'), controller.uploadSchedule);
+router.post('/upload', (req, res, next) => {
+  upload.single('file')(req, res, (err) => {
+    if (err) {
+      return res.status(err.status || 400).json({ error: err.message });
+    }
+    next();
+  });
+}, controller.uploadSchedule);
 
 /**
  * @swagger
