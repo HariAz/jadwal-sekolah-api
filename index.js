@@ -2,7 +2,13 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 const swaggerUi = require('swagger-ui-express');
+
+['reports', 'uploads'].forEach(dir => {
+  const p = path.join(__dirname, dir);
+  if (!fs.existsSync(p)) fs.mkdirSync(p, { recursive: true });
+});
 const swaggerSpec = require('./src/swagger/swagger');
 const apiKeyAuth = require('./src/middleware/auth');
 const scheduleRoutes = require('./src/routes/schedules');

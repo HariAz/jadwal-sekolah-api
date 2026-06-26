@@ -4,13 +4,24 @@ const { parseExcel, generateExportExcel } = require('../utils/excel');
 const path = require('path');
 const fs = require('fs');
 
+function formatDate(val) {
+  if (!val) return null;
+  if (val instanceof Date) return val.toISOString().split('T')[0];
+  return String(val);
+}
+
+function formatRow(row) {
+  if (!row) return row;
+  return { ...row, date: formatDate(row.date) };
+}
+
 // GET /api/schedules
 async function getAllSchedules(req, res) {
   try {
     const result = await pool.query(
       'SELECT * FROM schedules ORDER BY date ASC, jam_ke ASC'
     );
-    res.json(result.rows);
+    res.json(result.rows.map(formatRow));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -28,21 +39,20 @@ async function createSchedule(req, res) {
     return res.status(400).json({ error: 'Semua field wajib diisi' });
   }
 
-  // Conflict detection (bonus): cek bentrok kelas atau guru di jam yang sama
-  const conflict = await pool.query(
-    `SELECT id FROM schedules
-     WHERE date = $1 AND jam_ke = $2
-     AND (class_code = $3 OR teacher_nik = $4)`,
-    [date, jam_ke, class_code, teacher_nik]
-  );
-
-  if (conflict.rows.length > 0) {
-    return res.status(409).json({
-      error: 'Jadwal bentrok: kelas atau guru sudah memiliki jadwal di jam yang sama',
-    });
-  }
-
   try {
+    const conflict = await pool.query(
+      `SELECT id FROM schedules
+       WHERE date = $1 AND jam_ke = $2
+       AND (class_code = $3 OR teacher_nik = $4)`,
+      [date, jam_ke, class_code, teacher_nik]
+    );
+
+    if (conflict.rows.length > 0) {
+      return res.status(409).json({
+        error: 'Jadwal bentrok: kelas atau guru sudah memiliki jadwal di jam yang sama',
+      });
+    }
+
     const id = randomUUID();
     const result = await pool.query(
       `INSERT INTO schedules
@@ -53,7 +63,7 @@ async function createSchedule(req, res) {
       [id, class_code, class_name, subject_code, teacher_nik,
        teacher_name, date, jam_ke, time_start, time_end]
     );
-    res.status(201).json(result.rows[0]);
+    res.status(201).json(formatRow(result.rows[0]));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -73,7 +83,6 @@ async function updateSchedule(req, res) {
       return res.status(404).json({ error: 'Jadwal tidak ditemukan' });
     }
 
-    // Conflict detection excluding self
     if (date && jam_ke) {
       const conflict = await pool.query(
         `SELECT id FROM schedules
@@ -105,7 +114,7 @@ async function updateSchedule(req, res) {
       [class_code, class_name, subject_code, teacher_nik,
        teacher_name, date, jam_ke, time_start, time_end, id]
     );
-    res.json(result.rows[0]);
+    res.json(formatRow(result.rows[0]));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -190,7 +199,7 @@ async function getTeacherSchedule(req, res) {
       periode: { start_date, end_date },
       total_jp: result.rows.length,
       jadwal: result.rows.map(r => ({
-        date: r.date,
+        date: formatDate(r.date),
         class_name: r.class_name,
         subject_code: r.subject_code,
         jam_ke: r.jam_ke,
@@ -211,7 +220,6 @@ async function getRekapJP(req, res) {
   }
 
   try {
-    // Rekap per guru dengan detail kelas
     const rekapResult = await pool.query(
       `SELECT
          teacher_nik,
@@ -281,7 +289,6 @@ async function uploadSchedule(req, res) {
         continue;
       }
 
-      // Skip bentrok
       const conflict = await pool.query(
         `SELECT id FROM schedules WHERE date = $1 AND jam_ke = $2 AND (class_code = $3 OR teacher_nik = $4)`,
         [date, jam_ke, class_code, teacher_nik]
@@ -304,7 +311,6 @@ async function uploadSchedule(req, res) {
       inserted++;
     }
 
-    // Hapus file upload setelah diproses
     fs.unlinkSync(req.file.path);
 
     res.json({
@@ -315,6 +321,9 @@ async function uploadSchedule(req, res) {
       errors: errors.length > 0 ? errors : undefined,
     });
   } catch (err) {
+    if (req.file && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
     res.status(500).json({ error: err.message });
   }
 }
